@@ -82,6 +82,10 @@
   .guide-step code{background:#eef2ff;color:#4338ca;padding:2px 7px;border-radius:6px;font-size:12px}
   .url-box{background:#0f172a;color:#a5f3fc;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;padding:11px 13px;border-radius:9px;word-break:break-all;margin:10px 0}
   .guide-tip{background:#fffbeb;border-left:3px solid #f59e0b;padding:10px 12px;border-radius:0 8px 8px 0;font-size:12px;color:#92400e;margin-top:12px;line-height:1.7}
+  .guide-fig{margin:14px 0 0;max-width:226px}
+  .guide-fig img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.10);background:#fff}
+  .guide-fig figcaption{margin-top:8px;font-size:11.5px;line-height:1.7;color:var(--muted)}
+  .guide-fig figcaption b{color:var(--text);font-weight:700}
 
   /* Stats */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
@@ -280,7 +284,15 @@
         </ol>
         <div class="url-box" id="captureUrlBox">本页网址</div>
         <button class="btn sm primary" id="btnCopyUrl">📋 复制本页网址</button>
-        <div class="guide-tip">设置好后：<b>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下 → 选此快捷指令</b>。以后敲两下手机背，订单文字自动进剪贴板并打开本页。</div>
+        <figure class="guide-fig">
+          <img src="guide-shortcut.jpg" alt="快捷指令「购物记账」的四个动作：截屏、提取文本、拷贝至剪贴板、打开本页网址" width="640" height="1387" decoding="async">
+          <figcaption><b>照着摆成这 4 步</b>：快捷指令命名为「购物记账」，顺序为 <b>截屏 → 提取文本 → 拷贝至剪贴板 → 打开本页网址</b>。第 ④ 步点上面的「复制本页网址」直接粘贴，不要手打。</figcaption>
+        </figure>
+        <div class="guide-tip">设置好后：<b>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下 → 选此快捷指令「购物记账」</b>。以后敲两下手机背，订单文字自动进剪贴板并打开本页。</div>
+        <figure class="guide-fig">
+          <img src="guide-backtap.jpg" alt="轻点背面设置：轻点两下选「购物记账」，轻点三下选「无」，显示横幅打开" width="640" height="559" decoding="async">
+          <figcaption><b>「轻点背面」页面应是这样</b>：轻点两下 → 选「购物记账」；轻点三下 → 保持「无」；下方「显示横幅」保持打开。</figcaption>
+        </figure>
       </div>
       <div class="guide-step"><b>3. 记一笔订单（一键，推荐）</b><br>敲两下手机背 → 自动打开本页并已把订单文字放进剪贴板 → 点录入卡片右上角「<b>📥 一键录入</b>」→ 系统自动读取、解析、去重、保存，一步完成。首次点击 iOS 会弹「粘贴」提示，点允许即可。<br><span style="color:var(--muted);font-size:12px">若一键读数失败，可点「⌨ 手动粘贴」展开文本框手动粘贴，再解析保存。</span></div>
     </div>
