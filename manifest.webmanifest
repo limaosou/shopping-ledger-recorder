@@ -2,7 +2,7 @@
   "name": "购物记账 · 比价存档",
   "short_name": "购物记账",
   "description": "拼多多购物记录与比价，数据仅存本机",
-  "start_url": "./购物记账-手机版.html",
+  "start_url": "./index.html?sharecode=PWJH6V4SXH",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef2f7",
