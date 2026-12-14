@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">购物记账自动录入</string>
+    <string name="a11y_label">拼多多下单自动录入</string>
+    <string name="a11y_desc">在拼多多支付成功后，自动读取订单信息（日期、商品、价格）并记录到本地，不会上传任何数据。</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="sort_options">
+        <item>日期 新→旧</item>
+        <item>日期 旧→新</item>
+        <item>价格 高→低</item>
+        <item>价格 低→高</item>
+    </string-array>
+</resources>

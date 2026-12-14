@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="购物记账">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>购物记账 · 比价存档</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{
+    --bg:#eef2f7;
+    --surface:#ffffff;
+    --surface2:#f8fafc;
+    --primary:#4f46e5;
+    --primary-d:#4338ca;
+    --primary-l:#eef2ff;
+    --accent:#0284c7;
+    --text:#0f172a;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --up:#dc2626;
+    --down:#16a34a;
+    --warn:#d97706;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font-family:inherit;font-size:inherit}
+  button{cursor:pointer;border:none;background:none;color:inherit}
+  a{color:var(--primary);text-decoration:none}
+
+  /* Header */
+  .topbar{
+    position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:18px;letter-spacing:-.3px}
+  .brand .logo{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--primary),#7c3aed);color:#fff;font-size:19px;
+    box-shadow:0 4px 12px rgba(79,70,229,.3)
+  }
+  .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .top-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;
+    font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;
+    transition:transform .12s,box-shadow .12s,background .12s,border-color .12s;white-space:nowrap
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.08)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .btn.primary:hover{background:var(--primary-d)}
+  .btn.ghost{background:var(--surface2)}
+  .btn.danger{color:var(--up);border-color:#fecaca;background:#fef2f2}
+  .btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+  .btn.icon{padding:7px 9px}
+
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+
+  /* iOS guide & capture banner */
+  .capture-banner{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.7}
+  .capture-banner.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .capture-banner b{font-weight:700}
+  .ios-guide{margin-bottom:20px}
+  .ios-guide .card-body{padding:16px 20px}
+  .guide-step{font-size:13px;line-height:1.8;margin-bottom:14px;color:#334155}
+  .guide-step b{color:var(--text);font-weight:700}
+  .guide-step ol{margin:8px 0 8px 20px}
+  .guide-step li{margin:2px 0}
+  .guide-step code{background:#eef2ff;color:#4338ca;padding:2px 7px;border-radius:6px;font-size:12px}
+  .url-box{background:#0f172a;color:#a5f3fc;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;padding:11px 13px;border-radius:9px;word-break:break-all;margin:10px 0}
+  .guide-tip{background:#fffbeb;border-left:3px solid #f59e0b;padding:10px 12px;border-radius:0 8px 8px 0;font-size:12px;color:#92400e;margin-top:12px;line-height:1.7}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:17px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden
+  }
+  .stat::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--c,var(--primary));opacity:.85}
+  .stat .label{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+  .stat .val{font-size:26px;font-weight:780;letter-spacing:-.6px;margin-top:7px;font-variant-numeric:tabular-nums}
+  .stat .sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+  /* Card */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+  .card-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .card-head h2{font-size:16px;font-weight:720;letter-spacing:-.2px}
+  .card-head .desc{font-size:12px;color:var(--muted)}
+  .card-body{padding:20px}
+  .spacer{flex:1}
+
+  /* Paste parser */
+  .paste-box{background:linear-gradient(135deg,#f8fafc,#eef2ff);border:1px dashed #c7d2fe;border-radius:12px;padding:16px;margin-bottom:18px}
+  .paste-box textarea{
+    width:100%;min-height:96px;resize:vertical;padding:12px 14px;border:1px solid var(--line);
+    border-radius:9px;background:#fff;font-size:13px;line-height:1.6;outline:none;transition:border-color .15s,box-shadow .15s
+  }
+  .paste-box textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .paste-tips{font-size:12px;color:var(--muted);margin-top:8px}
+  .parse-result{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 14px;font-size:13px;display:none}
+  .parse-result.show{display:block}
+  .parse-result b{color:var(--primary)}
+
+  /* Form */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.wide{grid-column:span 2}
+  .field label{font-size:12px;font-weight:650;color:#475569}
+  .field label .req{color:var(--up)}
+  .field input,.field select,.field textarea{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    outline:none;transition:border-color .15s,box-shadow .15s;font-size:13px
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+  .field input[readonly]{background:var(--surface2);color:var(--muted)}
+  .form-actions{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 20px}
+  .tab{padding:12px 16px;font-size:13px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+  .tab.active{color:var(--primary);border-color:var(--primary)}
+  .tab:hover{color:var(--text)}
+  .pane{display:none}
+  .pane.active{display:block}
+
+  /* Filters */
+  .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;padding:16px 20px;background:var(--surface2);border-bottom:1px solid var(--line)}
+  .filters input,.filters select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;outline:none;min-width:0}
+  .filters input:focus,.filters select:focus{border-color:var(--primary)}
+  .date-range{display:flex;align-items:center;gap:6px}
+  .date-range span{color:var(--muted);font-size:12px}
+
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--primary-l);color:var(--primary-d);font-size:11px;font-weight:650}
+  .tag.gray{background:#f1f5f9;color:#475569}
+  .empty{padding:48px 20px;text-align:center;color:var(--muted)}
+  .empty .ico{font-size:40px;opacity:.5;margin-bottom:10px}
+  .empty h3{font-size:15px;color:var(--text);margin-bottom:6px}
+
+  /* Records (card layout, mobile-friendly, same idea as Compare) */
+  .rec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:18px 20px}
+  .rec{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .rec-head{padding:13px 15px;background:var(--surface2)}
+  .rec-name{display:block;font-weight:700;font-size:14px;line-height:1.45;word-break:break-all}
+  .rec-date{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+  .rec-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:13px 15px}
+  .rec-stat{text-align:center}
+  .rec-stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .rec-stat .v{font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .rec-meta{padding:0 15px 12px;font-size:12px}
+  .rec-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed #f1f5f9;align-items:center}
+  .rec-line .lbl{color:var(--muted);flex-shrink:0}
+  .rec-line .val{color:var(--text);text-align:right;word-break:break-all}
+  .rec-line .order-link{background:none;border:none;padding:0;font:inherit;color:var(--primary-d);cursor:pointer;word-break:break-all;border-bottom:1px dashed rgba(79,70,229,.5)}
+  .rec-actions{display:flex;gap:8px;padding:0 15px 14px}
+
+  /* Pager */
+  .pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px 20px}
+  .pager .info{font-size:12px;color:var(--muted);min-width:70px;text-align:center;font-variant-numeric:tabular-nums}
+  .pager button[disabled]{opacity:.4;pointer-events:none;box-shadow:none;transform:none}
+
+  /* Compare */
+  .compare-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:18px 20px}
+  .cmp{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .cmp-head{padding:14px 16px;background:var(--surface2);display:flex;align-items:center;gap:10px;cursor:pointer;transition:background .15s}
+  .cmp-head:hover{background:var(--primary-l)}
+  .cmp-name{font-weight:700;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmp-count{font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:2px 7px;border-radius:6px}
+  .cmp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 16px}
+  .cmp-stat{text-align:center}
+  .cmp-stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .cmp-stat .v{font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .cmp-detail{display:none;border-top:1px solid var(--line);padding:8px 16px 12px}
+  .cmp.open .cmp-detail{display:block}
+  .cmp-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px dashed #f1f5f9}
+  .cmp-row:last-child{border-bottom:none}
+  .price-up{color:var(--up);font-weight:650}
+  .price-down{color:var(--down);font-weight:650}
+  .price-flat{color:var(--muted);font-weight:650}
+  .chevron{transition:transform .18s;font-size:12px;color:var(--muted)}
+  .cmp.open .chevron{transform:rotate(90deg)}
+
+  /* Toast */
+  #toast{position:fixed;right:22px;bottom:22px;z-index:100;display:flex;flex-direction:column;gap:8px}
+  .toast{background:#0f172a;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:slideIn .25s ease;max-width:340px}
+  .toast.ok{background:#15803d}
+  .toast.err{background:#b91c1c}
+  @keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+  /* Modal */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .modal h3{font-size:17px;margin-bottom:8px}
+  .modal p{font-size:13px;color:var(--muted);margin-bottom:20px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+
+  details.help{margin-top:14px;font-size:12px;color:var(--muted)}
+  details.help summary{cursor:pointer;font-weight:650;color:var(--primary);outline:none}
+  details.help ul{margin:10px 0 0 18px;line-height:1.9}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:11px;color:#334155}
+
+  @media(max-width:900px){
+    .stats{grid-template-columns:repeat(4,1fr);gap:8px}
+    .stat{padding:11px 9px;border-radius:11px}
+    .stat .label{font-size:10px;gap:3px;white-space:nowrap}
+    .stat .val{font-size:clamp(13px,3.4vw,20px);margin-top:5px;letter-spacing:-.4px;white-space:nowrap}
+    .stat .sub{font-size:9px;line-height:1.25;margin-top:3px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .filters{grid-template-columns:1fr 1fr}
+    .compare-grid{grid-template-columns:1fr}
+    .rec-grid{grid-template-columns:1fr}
+    .top-actions{width:100%;margin-left:0}
+  }
+  @media(max-width:560px){
+    .stats{grid-template-columns:repeat(4,1fr);gap:6px}
+    .stat{padding:9px 7px;border-radius:10px}
+    .stat .label{font-size:9.5px;gap:2px}
+    .stat .val{font-size:clamp(12px,3.9vw,17px);margin-top:4px;letter-spacing:-.3px}
+    .stat .sub{font-size:8.5px;line-height:1.2}
+    .grid{grid-template-columns:1fr}
+    .field.wide{grid-column:span 1}
+    .filters{grid-template-columns:1fr}
+    main{padding:18px 14px 40px}
+    .topbar-in{padding:12px 14px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">🛍</div>
+      <div>购物记账 · 比价存档<small>本地运行 · 数据只存在你的电脑</small></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnExportJSON">⬇ 备份数据</button>
+      <button class="btn ghost" id="btnImportJSON">⬆ 导入备份</button>
+      <button class="btn ghost" id="btnExportCSV">📊 导出表格</button>
+      <button class="btn danger" id="btnClear">🗑 清空</button>
+      <input type="file" id="fileInput" accept="application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 自动录入结果提示 -->
+  <div id="captureBanner" class="capture-banner" style="display:none"></div>
+
+  <!-- iPhone 使用指引 -->
+  <section class="card ios-guide" id="iosGuide">
+    <div class="card-head">
+      <h2>📱 iPhone 使用指引</h2>
+      <div class="spacer"></div>
+      <button class="btn sm ghost" id="btnHideGuide">收起</button>
+    </div>
+    <div class="card-body">
+      <div class="guide-step"><b>1. 加到主屏幕当 App</b><br>用 Safari 打开本页 → 点底部「分享」→「添加到主屏幕」，之后从桌面图标打开，全屏无地址栏。</div>
+      <div class="guide-step"><b>2. 配置快捷指令（截图识字）</b>
+        <ol>
+          <li>打开「快捷指令」App，新建快捷指令，依次添加 4 个动作：</li>
+          <li>① <code>截屏</code></li>
+          <li>② <code>从图像中提取文本</code>（输入选上一步的截图）</li>
+          <li>③ <code>拷贝到剪贴板</code>（输入选上一步的文字）</li>
+          <li>④ <code>打开 URL</code>，填入下面这条网址（不带任何参数）：</li>
+        </ol>
+        <div class="url-box" id="captureUrlBox">本页网址</div>
+        <button class="btn sm primary" id="btnCopyUrl">📋 复制本页网址</button>
+        <div class="guide-tip">设置好后：<b>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下 → 选此快捷指令</b>。以后敲两下手机背，订单文字自动进剪贴板并打开本页。</div>
+      </div>
+      <div class="guide-step"><b>3. 记一笔订单（一键，推荐）</b><br>敲两下手机背 → 自动打开本页并已把订单文字放进剪贴板 → 点录入卡片右上角「<b>📥 一键录入</b>」→ 系统自动读取、解析、去重、保存，一步完成。首次点击 iOS 会弹「粘贴」提示，点允许即可。<br><span style="color:var(--muted);font-size:12px">若一键读数失败，可点「⌨ 手动粘贴」展开文本框手动粘贴，再解析保存。</span></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats">
+    <div class="stat" style="--c:#4f46e5">
+      <div class="label">💰 累计支出</div>
+      <div class="val" id="statTotal">¥0.00</div>
+      <div class="sub">所有记录小计之和</div>
+    </div>
+    <div class="stat" style="--c:#0284c7">
+      <div class="label">🧾 记录条数</div>
+      <div class="val" id="statCount">0</div>
+      <div class="sub">共 <span id="statProducts">0</span> 种商品</div>
+    </div>
+    <div class="stat" style="--c:#16a34a">
+      <div class="label">📅 本月支出</div>
+      <div class="val" id="statMonth">¥0.00</div>
+      <div class="sub" id="statMonthLabel">当月累计</div>
+    </div>
+    <div class="stat" style="--c:#d97706">
+      <div class="label">📈 最高单价</div>
+      <div class="val" id="statMax">¥0.00</div>
+      <div class="sub">单件最高成交价</div>
+    </div>
+  </section>
+
+  <!-- Entry -->
+  <section class="card">
+    <div class="card-head">
+      <h2>录入购物记录</h2>
+      <span class="desc">支持粘贴订单文本自动识别，也可手动填写</span>
+      <div class="spacer"></div>
+      <button class="btn sm primary" id="btnOneClick">📥 一键录入</button>
+      <button class="btn sm ghost" id="btnTogglePaste">⌨ 手动粘贴 ▾</button>
+    </div>
+    <div class="card-body">
+      <div class="paste-box" id="pasteBox" style="display:none">
+        <textarea id="pasteText" placeholder="把拼多多订单详情里的文字复制粘贴到这里，例如：&#10;&#10;订单号：250812-123456789012345&#10;【无线蓝牙耳机 Pro】&#10;数量：1件&#10;实付款：¥129.90&#10;下单时间：2026-08-12 14:30"></textarea>
+        <div class="paste-tips">自动提取<b>日期 / 商品 / 价格 / 数量 / 订单号</b>，识别后填入下方表单，确认无误再入库。</div>
+        <div class="parse-result" id="parseResult"></div>
+        <div class="form-actions">
+          <button class="btn primary sm" id="btnParse">✨ 解析并填入</button>
+          <button class="btn sm ghost" id="btnPasteClear">清空文本</button>
+        </div>
+      </div>
+
+      <form id="entryForm" autocomplete="off">
+        <div class="grid">
+          <div class="field">
+            <label>购买日期 <span class="req">*</span></label>
+            <input type="date" id="fDate" required>
+          </div>
+          <div class="field wide">
+            <label>商品名称 <span class="req">*</span></label>
+            <input type="text" id="fProduct" placeholder="例如：无线蓝牙耳机 Pro" required maxlength="80">
+          </div>
+          <div class="field wide">
+            <label>店铺</label>
+            <input type="text" id="fShop" placeholder="选填" maxlength="40">
+          </div>
+          <div class="field">
+            <label>单价（元） <span class="req">*</span></label>
+            <input type="number" id="fPrice" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+          <div class="field">
+            <label>数量</label>
+            <input type="number" id="fQty" step="1" min="1" value="1">
+          </div>
+          <div class="field wide">
+            <label>订单号</label>
+            <div style="display:flex;gap:8px;align-items:stretch">
+              <input type="text" id="fOrder" placeholder="选填，便于核对" maxlength="40" style="flex:1;min-width:0">
+              <button type="button" class="btn sm ghost" id="btnCopyOrder" style="flex:0 0 auto">复制</button>
+            </div>
+          </div>
+          <div class="field wide">
+            <label>备注</label>
+            <input type="text" id="fNote" placeholder="选填，例如：用了优惠券 / 活动价" maxlength="80">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="btnSubmit">＋ 保存记录</button>
+          <button type="button" class="btn ghost" id="btnReset" style="display:none">取消编辑</button>
+          <span style="font-size:12px;color:var(--muted)">小计 = 单价 × 数量，自动计算</span>
+        </div>
+      </form>
+
+      <details class="help">
+        <summary>如何从拼多多复制订单文字？</summary>
+        <ul>
+          <li>打开拼多多 → 我的订单 → 点进某一笔订单详情。</li>
+          <li>长按或选中页面上的文字并复制（商品名、实付款、下单时间等）。</li>
+          <li>粘贴到上方文本框，点「解析并填入」，核对后保存。</li>
+          <li>若是截图，可先用手机/系统的「图片转文字」功能提取成文本再粘贴。</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Records / Compare -->
+  <section class="card">
+    <div class="card-head" style="padding-bottom:0;border-bottom:none">
+      <div class="tabs" style="padding:0">
+        <button class="tab active" data-tab="records">📋 记录列表</button>
+        <button class="tab" data-tab="compare">📊 比价分析</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="desc" id="resultCount"></span>
+    </div>
+
+    <div class="pane active" id="pane-records">
+      <div class="filters">
+        <input type="text" id="qSearch" placeholder="🔍 搜索商品 / 店铺 / 订单号 / 备注">
+        <div class="date-range">
+          <input type="date" id="qDateFrom" title="起始日期">
+          <span>至</span>
+          <input type="date" id="qDateTo" title="结束日期">
+        </div>
+        <select id="qSort">
+          <option value="date_desc">日期 新→旧</option>
+          <option value="date_asc">日期 旧→新</option>
+          <option value="price_desc">价格 高→低</option>
+          <option value="price_asc">价格 低→高</option>
+        </select>
+        <button class="btn sm ghost" id="btnResetFilter">重置</button>
+      </div>
+      <div class="rec-grid" id="recGrid"></div>
+      <div class="pager" id="recPager" style="display:none"></div>
+    </div>
+
+    <div class="pane" id="pane-compare">
+      <div class="card-head" style="border-bottom:none;padding-bottom:6px">
+        <span class="desc">按商品汇总历次成交价，点开可看明细。<span class="price-up">红色</span>=高于该商品均价，<span class="price-down">绿色</span>=低于均价。</span>
+      </div>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="modalTitle">确认操作</h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="modalNo">取消</button>
+      <button class="btn danger" id="modalYes">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
+  var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
+  var shareCode = (function(){
+    try{ return new URLSearchParams(location.search).get("sharecode") || DEFAULT_SHARE_CODE; }
+    catch(e){ return DEFAULT_SHARE_CODE; }
+  })();
+  function buildBaseUrl(){
+    var base = location.origin + location.pathname;
+    return base + "?sharecode=" + encodeURIComponent(shareCode) + "&";
+  }
+
+  var KEY = "pdd_shopping_records_v1";
+  var records = load();
+  var editingId = null;
+  var confirmCb = null;
+  var PAGE_SIZE = 10;      // 记录列表每页条数
+  var recPage = 1;         // 当前页码（1 起）
+
+  var $ = function(id){ return document.getElementById(id); };
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function shiftDate(days){ var d=new Date(); d.setDate(d.getDate()+days); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function money(n){ return "¥" + Number(n||0).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+  function load(){
+    try{ var x = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(x)?x:[]; }
+    catch(e){ return []; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(records)); }
+    catch(e){ toast("保存失败：浏览器存储不可用或已满","err"); }
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+  /* ---------- Toast / Modal ---------- */
+  function toast(msg,type){
+    var box=$("toast"), el=document.createElement("div");
+    el.className="toast"+(type?" "+type:""); el.textContent=msg; box.appendChild(el);
+    setTimeout(function(){ el.style.opacity="0"; el.style.transform="translateX(20px)"; el.style.transition="all .25s"; setTimeout(function(){el.remove();},260); }, 2600);
+  }
+  function ask(title,msg,cb){
+    $("modalTitle").textContent=title; $("modalMsg").textContent=msg;
+    confirmCb=cb; $("mask").classList.add("show");
+  }
+  $("modalNo").onclick=function(){ $("mask").classList.remove("show"); confirmCb=null; };
+  $("modalYes").onclick=function(){ $("mask").classList.remove("show"); if(confirmCb){ var f=confirmCb; confirmCb=null; f(); } };
+  $("mask").onclick=function(e){ if(e.target===$("mask")){ $("mask").classList.remove("show"); confirmCb=null; } };
+
+  /* ---------- Parse pasted order text ---------- */
+  function parseText(text){
+    var t = text || "";
+    var res = { date:"", product:"", price:"", qty:"", shop:"", order:"", note:"" };
+    var lines = t.split(/[\n\r]+/).map(function(s){return s.trim();}).filter(Boolean);
+
+    // 日期：优先"下单时间/付款时间/订单时间"，避免误抓物流更新时间
+    var m = t.match(/(?:下单时间|下单日期|付款时间|支付时间|订单时间|成交时间)\s*[：:]?\s*(20\d{2})\s*[-年/.]\s*(\d{1,2})\s*[-月/.]\s*(\d{1,2})/);
+    if(!m) m = t.match(/(20\d{2})\s*[-年/.]\s*(\d{1,2})\s*[-月/.]\s*(\d{1,2})/);
+    if(m){ res.date = m[1]+"-"+pad(m[2])+"-"+pad(m[3]); }
+    else if(/昨天/.test(t)){ res.date = shiftDate(-1); }
+    else if(/前天/.test(t)){ res.date = shiftDate(-2); }
+    else if(/今天/.test(t)){ res.date = todayStr(); }
+    else {
+      var md = t.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+      res.date = md ? (new Date().getFullYear()+"-"+pad(md[1])+"-"+pad(md[2])) : todayStr();
+    }
+
+    // 数量：独立成行 ×N → 价格同行 ×N → "数量：N" → N件 → 兜底
+    // 注意：乘号只认 × x X，绝不认 *（星号是手机号/单号掩码，如 010****1318）
+    var qLine = t.match(/(?:^|\n)\s*[×xX]\s*(\d+)\s*(?:\n|$)/);
+    var q = qLine;
+    if(!q) q = t.match(/[¥￥]\s*[\d,]+(?:\.\d{1,2})?\s*[×xX]\s*(\d+)/);
+    if(!q) q = t.match(/(?:数量|购买数量|件数)\s*[：:]?\s*(\d+)/);
+    if(!q) q = t.match(/(\d+)\s*件/);
+    if(!q) q = t.match(/(?:^|[^\d*])[×xX]\s*(\d+)/);
+    res.qty = q ? q[1] : "1";
+    var qty = parseInt(res.qty,10) || 1;
+
+    // 价格：A 口径 = 实付摊薄到每件（单价 = 实付 ÷ 数量，小计回到实付）
+    var paid  = t.match(/(?:实付款|实付金额|实付|付款金额|支付金额|订单金额|应付|总价|合计|商品总额|金额)\s*[：:]?\s*[¥￥]?\s*([\d,]+(?:\.\d{1,2})?)/);
+    var symbol = t.match(/[¥￥]\s*([\d,]+(?:\.\d{1,2})?)/);
+    var decimal = t.match(/\b(\d{1,6}\.\d{2})\b/);
+    var raw = paid ? paid[1] : (symbol ? symbol[1] : (decimal ? decimal[1] : ""));
+    if(raw){
+      var p = parseFloat(raw.replace(/,/g,""));
+      if(isFinite(p) && p>0) res.price = (paid && qty>1 ? (p/qty) : p).toFixed(2);
+    }
+
+    // 商品名：商品名标签 → 营销标签行 → 价格行内标题 → 价格行上方范围 → 全局最长中文 → 方括号兜底
+    var named = t.match(/商品(?:名称|名)\s*[：:]\s*([^\n\r]{2,80})/);
+    if(named){ res.product = named[1].trim(); }
+    else {
+      // 非商品名的词特征：服务承诺/物流/店铺/订单信息/优惠说明/营销标签/操作按钮，一律不作为商品名
+      var junk = /退货|包邮|价保|无理由|集包|集散|中转|物流|快递|派送|驿站|航空|转运|仓库|集运|拼团|拼单|分享|联系商家|申请退款|商品快照|关联订单|合并付款|支付方式|物流公司|快递单号|下单时间|付款时间|订单编号|订单号|消费提醒|再次|查看更多|直播|旗舰店|专营店|专卖店|官方店|企业店|工厂店|品牌认证|官方旗舰|回头客|下单店铺|已拼|件起批|使用|抵扣|平台券|多件多折|立减|满减|优惠|红包|运费险|先用后付|分期|花呗|月付|发票|运输方式|送货上门|清关|海关|百亿补贴|秒杀|万人团|拼团价|立享低价/;
+      function cnCount(s){ var mm=s.match(/[\u4e00-\u9fa5]/g); return mm?mm.length:0; }
+      function cleanTok(tok){
+        return tok.replace(/[.…]{2,}$/,"").replace(/^[^一-龥A-Za-z0-9]+|[^一-龥A-Za-z0-9]+$/g,"").trim();
+      }
+      // 规格行/规格片段：如「【清洁不脏手】长柄锅刷,26cm【柔韧刷毛/刷锅不伤锅】2把装」，绝不作为商品名
+      function lineIsSpec(line){
+        if(/^\s*[×xX]\s*\d+\s*$/.test(line)) return true;
+        var pairs=(line.match(/【/g)||[]).length;
+        if(pairs>=2) return true;
+        if(pairs>=1 && /\d+(?:\.\d+)?\s*(?:cm|mm|ml|kg|g|寸|米|码|件|把|支|个|包|套|只|片)/i.test(line)) return true;
+        if(/\d+(?:\.\d+)?\s*(?:cm|mm|ml|kg|g|寸|米|码)\b/i.test(line) && /[,，、]/.test(line)) return true;
+        if(/(?:把|件|支|片|只|个|盒|袋|瓶|包|双|套)\s?装/.test(line) && /[【】\[\]\/]/.test(line)) return true;
+        return false;
+      }
+      function goodTok(tok){
+        var c=cleanTok(tok);
+        if(c.length<4 || cnCount(c)<4 || junk.test(c) || /[¥￥]/.test(c) || /^https?:/.test(c) || lineIsSpec(c)) return "";
+        return c;
+      }
+      function bestIn(line){
+        var best="";
+        line.split(/\s+/).filter(function(x){return x.length>=2;}).forEach(function(tok){
+          var c=goodTok(tok);
+          if(c && cnCount(c)>cnCount(best)) best=c;
+        });
+        return best;
+      }
+      // 1) 营销标签行：拼多多商品标题常与"百亿补贴/秒杀/品牌"等彩色标签同一行
+      for(var li=0; li<lines.length && !res.product; li++){
+        if(/百亿补贴|秒杀|万人团|拼团价|立享低价/.test(lines[li]) && !lineIsSpec(lines[li])){
+          var lb=bestIn(lines[li]);
+          if(lb) res.product=lb.slice(0,80);
+        }
+      }
+      // 1.5) 价格锚点同行标题：彩色标签被 OCR 丢掉时，标题仍与 ¥金额 同行，金额左侧即标题
+      if(!res.product){
+        for(var ri=0; ri<lines.length && !res.product; ri++){
+          if(!/[¥￥]\s*\d/.test(lines[ri])) continue;
+          var left=lines[ri].split(/[¥￥]/)[0];
+          if(lineIsSpec(left)) continue;
+          // 先剥掉与标题同行的彩色标签/角标，再判断
+          var raw=left.replace(/百亿补贴|品牌认证|品牌|秒杀|万人团|拼团价|立享低价|预售|新品|自营|旗舰店|回头客|^\s*\d+\s*个装/g," ")
+                       .replace(/[×xX]\s*\d+\s*$/," ").replace(/[.…]{2,}$/," ").replace(/\s+/g," ").trim();
+          var rb="";
+          var lat=raw.match(/[A-Za-z][A-Za-z0-9\-]*/g)||[];
+          if(lat.length>=2){                       // 含英文型号（如 Redmi Buds 6）：整段保留，别只取中文片段
+            var full=cleanTok(raw);
+            if(cnCount(full)>=4 && !junk.test(full)) rb=full;
+          }
+          if(!rb) rb=bestIn(raw);
+          if(rb && cnCount(rb)>=4) res.product=rb.slice(0,80);
+        }
+      }
+      // 2) 价格行上方范围内取最长中文：天然避开价格行下方的优惠/实付说明行
+      if(!res.product){
+        var priceIdx=-1;
+        for(var pi=0; pi<lines.length; pi++){
+          if(/[¥￥]\s*[\d,]+(?:\.\d{1,2})?/.test(lines[pi])){ priceIdx=pi; break; }
+        }
+        if(priceIdx<0){
+          for(var pj=0; pj<lines.length; pj++){
+            if(/^(?:实付款|实付)\s*[：:]/.test(lines[pj])){ priceIdx=pj; break; }
+          }
+        }
+        if(priceIdx>0){
+          var from=Math.max(0,priceIdx-6), bestK="";
+          for(var k=priceIdx-1; k>=from; k--){
+            if(lineIsSpec(lines[k])) continue;              // 规格行（【…】+尺寸/数量装）不参与
+            var kb=bestIn(lines[k]);
+            if(kb && cnCount(kb)>=8){ res.product=kb.slice(0,80); break; }   // 由近及远，第一个够长的标题行
+            if(kb && cnCount(kb)>cnCount(bestK)) bestK=kb;
+          }
+          if(!res.product && bestK) res.product=bestK.slice(0,80);
+        }
+      }
+      // 3) 全局最长中文标题片段
+      if(!res.product){
+        var cands=[];
+        lines.forEach(function(line){
+          if(lineIsSpec(line)) return;
+          line.split(/\s+/).filter(function(x){return x.length>=2;}).forEach(function(tok){
+            var c=goodTok(tok);
+            if(c) cands.push(c);
+          });
+        });
+        cands.sort(function(a,b){ return cnCount(b)-cnCount(a); });
+        if(cands.length) res.product = cands[0].slice(0,80);
+      }
+      // 4) 方括号兜底：排除物流节点与"颜色/规格"片段(含斜杠、过短)
+      if(!res.product){
+        var brackets = t.match(/[【\[]([^】\]]{2,80})[】\]]/g)||[];
+        for(var bi=0;bi<brackets.length;bi++){
+          var inner=brackets[bi].replace(/^[【\[]/,"").replace(/[】\]]$/,"");
+          if(inner.length>=6 && !/\//.test(inner) && !/集散|中转|物流|快递|仓库|收货|派送|驿站|航空|转运/.test(inner)){
+            res.product=inner.trim(); break;
+          }
+        }
+      }
+    }
+
+    // 订单号
+    var ord = t.match(/订单(?:号|编号)\s*[：:]?\s*([0-9A-Za-z\-]{8,40})/);
+    if(ord) res.order = ord[1];
+
+    // 店铺：店铺标签 → 独立成行的"XX旗舰店/专营店"等
+    var shop = t.match(/店铺\s*[：:]\s*([^\n\r]{2,40})/);
+    if(shop) res.shop = shop[1].trim();
+    else {
+      var shopLine = lines.find(function(s){ return /旗舰店|专营店|专卖店|官方店|企业店|工厂店/.test(s) && s.length<=30; });
+      if(shopLine){
+        var sm = shopLine.match(/([\u4e00-\u9fa5A-Za-z0-9]{2,20}(?:旗舰店|专营店|专卖店|官方店|企业店|工厂店))/);
+        if(sm) res.shop = sm[1];
+      }
+    }
+    return res;
+  }
+
+  /* ---------- Form ---------- */
+  function fillForm(r){
+    $("fDate").value=r.date||todayStr();
+    $("fProduct").value=r.product||"";
+    $("fPrice").value=r.price||"";
+    $("fQty").value=r.qty||1;
+    $("fShop").value=r.shop||"";
+    $("fOrder").value=r.order||"";
+    $("fNote").value=r.note||"";
+  }
+  function clearForm(){
+    $("entryForm").reset();
+    $("fDate").value=todayStr(); $("fQty").value="1";
+    editingId=null;
+    $("btnSubmit").textContent="＋ 保存记录";
+    $("btnReset").style.display="none";
+  }
+
+  $("btnTogglePaste").onclick=function(){
+    var box=$("pasteBox"), show = box.style.display==="none";
+    box.style.display = show?"block":"none";
+    $("btnTogglePaste").textContent = show?"⌨ 收起粘贴区 ▴":"⌨ 手动粘贴 ▾";
+    if(show) $("pasteText").focus();
+  };
+  $("btnParse").onclick=function(){
+    var text=$("pasteText").value.trim();
+    if(!text){ toast("请先粘贴订单文字","err"); return; }
+    var r=parseText(text);
+    fillForm(r);
+    var box=$("parseResult");
+    box.innerHTML = "识别结果：<b>"+esc(r.date||"未识别")+"</b> ｜ <b>"+esc(r.product||"未识别")+"</b> ｜ <b>"+(r.price?money(r.price):"未识别")+"</b> ｜ "+esc(r.qty)+"件"+(r.order?" ｜ 订单号 "+esc(r.order):"");
+    box.classList.add("show");
+    toast("已填入表单，请核对后保存","ok");
+  };
+  $("btnPasteClear").onclick=function(){ $("pasteText").value=""; $("parseResult").classList.remove("show"); };
+
+  $("entryForm").onsubmit=function(e){
+    e.preventDefault();
+    var product=$("fProduct").value.trim();
+    var price=parseFloat($("fPrice").value);
+    if(!product){ toast("请填写商品名称","err"); return; }
+    if(!isFinite(price)||price<0){ toast("请填写有效价格","err"); return; }
+    var data={
+      id: editingId||uid(),
+      date:$("fDate").value||todayStr(),
+      product:product,
+      price:price,
+      qty:parseInt($("fQty").value)||1,
+      shop:$("fShop").value.trim(),
+      order:$("fOrder").value.trim(),
+      note:$("fNote").value.trim(),
+      createdAt:Date.now()
+    };
+    if(editingId){
+      var idx=records.findIndex(function(x){return x.id===editingId;});
+      if(idx>=0) records[idx]=data;
+      toast("记录已更新","ok");
+    } else {
+      records.push(data);
+      toast("已保存：" + product + " " + money(price),"ok");
+    }
+    save(); clearForm(); render();
+  };
+  $("btnReset").onclick=clearForm;
+
+  /* ---------- Filters / Tabs ---------- */
+  document.querySelectorAll(".tab").forEach(function(tab){
+    tab.onclick=function(){
+      document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+      document.querySelectorAll(".pane").forEach(function(p){p.classList.remove("active");});
+      tab.classList.add("active");
+      $("pane-"+tab.dataset.tab).classList.add("active");
+    };
+  });
+  $("btnResetFilter").onclick=function(){
+    $("qSearch").value=""; $("qDateFrom").value=""; $("qDateTo").value="";
+    $("qSort").value="date_desc"; recPage=1; renderTable();
+  };
+  ["qSearch","qDateFrom","qDateTo","qSort"].forEach(function(id){
+    var refresh=function(){ recPage=1; renderTable(); };   // 条件一变就回到第 1 页
+    $(id).addEventListener("input",refresh);
+    $(id).addEventListener("change",refresh);
+  });
+
+  function filtered(){
+    var kw=$("qSearch").value.trim().toLowerCase();
+    var from=$("qDateFrom").value, to=$("qDateTo").value;
+    var list=records.filter(function(r){
+      if(kw){
+        var hay=[r.product,r.shop,r.order,r.note].join(" ").toLowerCase();
+        if(hay.indexOf(kw)<0) return false;
+      }
+      if(from && r.date < from) return false;
+      if(to && r.date > to) return false;
+      return true;
+    });
+    var sort=$("qSort").value;
+    list.sort(function(a,b){
+      if(sort==="price_desc") return b.price-a.price;
+      if(sort==="price_asc") return a.price-b.price;
+      if(sort==="date_asc") return a.date.localeCompare(b.date);
+      return b.date.localeCompare(a.date);
+    });
+    return list;
+  }
+
+  function renderTable(){
+    var list=filtered(), grid=$("recGrid");
+    var pages=Math.max(1, Math.ceil(list.length/PAGE_SIZE));
+    if(recPage>pages) recPage=pages;
+    if(recPage<1) recPage=1;
+    var start=(recPage-1)*PAGE_SIZE, pageList=list.slice(start, start+PAGE_SIZE);
+    var pageTag = pages>1 ? (" · 第 "+recPage+"/"+pages+" 页") : "";
+    $("resultCount").textContent = (list.length===records.length ? ("共 "+list.length+" 条记录") : ("筛选出 "+list.length+" / "+records.length+" 条")) + pageTag;
+    renderPager(pages);
+    if(!list.length){
+      grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="ico">🗂</div><h3>没有匹配的记录</h3><div>调整筛选条件，或在上方录入第一条购物记录</div></div>';
+      return;
+    }
+    grid.innerHTML=pageList.map(function(r){
+      var shopLine = r.shop ? '<div class="rec-line"><span class="lbl">店铺</span><span class="val">'+esc(r.shop)+'</span></div>' : '';
+      var orderLine = r.order ? '<div class="rec-line"><span class="lbl">订单号</span><span class="val"><button class="order-link" data-openpdd="'+esc(r.order)+'" title="复制订单号并打开拼多多">'+esc(r.order)+'</button> <button class="btn sm ghost" data-copyorder="'+esc(r.order)+'" style="padding:2px 7px;font-size:11px;margin-left:2px">复制</button></span></div>' : '';
+      var noteLine = r.note ? '<div class="rec-line"><span class="lbl">备注</span><span class="val">'+esc(r.note)+'</span></div>' : '';
+      var meta = shopLine+orderLine+noteLine;
+      return '<div class="rec">'+
+        '<div class="rec-head"><span class="rec-name">'+esc(r.product)+'</span><span class="rec-date">'+esc(r.date)+'</span></div>'+
+        '<div class="rec-stats">'+
+          '<div class="rec-stat"><div class="k">单价</div><div class="v">'+money(r.price)+'</div></div>'+
+          '<div class="rec-stat"><div class="k">数量</div><div class="v">'+esc(r.qty)+'</div></div>'+
+          '<div class="rec-stat"><div class="k">小计</div><div class="v">'+money(r.price*r.qty)+'</div></div>'+
+        '</div>'+
+        (meta ? '<div class="rec-meta">'+meta+'</div>' : '')+
+        '<div class="rec-actions"><button class="btn sm ghost" data-edit="'+r.id+'">编辑</button><button class="btn sm danger" data-del="'+r.id+'">删</button></div>'+
+      '</div>';
+    }).join("");
+
+    grid.querySelectorAll("[data-edit]").forEach(function(b){ b.onclick=function(){ startEdit(b.dataset.edit); }; });
+    grid.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ delRecord(b.dataset.del); }; });
+    grid.querySelectorAll("[data-copyorder]").forEach(function(b){ b.onclick=function(){ copyText(b.dataset.copyorder,"订单号已复制"); }; });
+    grid.querySelectorAll("[data-openpdd]").forEach(function(b){ b.onclick=function(){ openPdd(b.dataset.openpdd); }; });
+  }
+
+  function renderPager(pages){
+    var box=$("recPager");
+    if(pages<=1){ box.style.display="none"; box.innerHTML=""; return; }
+    box.style.display="flex";
+    box.innerHTML='<button class="btn sm ghost" data-page="prev"'+(recPage<=1?" disabled":"")+'>‹ 上一页</button>'+
+      '<span class="info">第 '+recPage+' / '+pages+' 页</span>'+
+      '<button class="btn sm ghost" data-page="next"'+(recPage>=pages?" disabled":"")+'>下一页 ›</button>';
+    box.querySelector('[data-page="prev"]').onclick=function(){ if(recPage>1){ recPage--; renderTable(); scrollRecTop(); } };
+    box.querySelector('[data-page="next"]').onclick=function(){ if(recPage<pages){ recPage++; renderTable(); scrollRecTop(); } };
+  }
+  function scrollRecTop(){
+    var el=$("pane-records");
+    var y=el.getBoundingClientRect().top + window.pageYOffset - 74;
+    window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+  }
+
+  function startEdit(id){
+    var r=records.find(function(x){return x.id===id;});
+    if(!r) return;
+    fillForm(r); editingId=id;
+    $("btnSubmit").textContent="✓ 更新记录";
+    $("btnReset").style.display="inline-flex";
+    window.scrollTo({top:0,behavior:"smooth"});
+    toast("已载入记录，修改后点「更新记录」");
+  }
+  function delRecord(id){
+    var r=records.find(function(x){return x.id===id;});
+    if(!r) return;
+    ask("删除记录","确认删除「"+r.product+"」（"+r.date+" "+money(r.price)+"）？此操作不可撤销。",function(){
+      records=records.filter(function(x){return x.id!==id;});
+      save(); render(); toast("已删除","ok");
+    });
+  }
+
+  /* ---------- Compare ---------- */
+  function renderCompare(){
+    var groups={};
+    records.forEach(function(r){
+      var key=(r.product||"未命名").trim().toLowerCase().replace(/\s+/g,"");
+      if(!groups[key]) groups[key]={name:r.product,items:[]};
+      groups[key].items.push(r);
+    });
+    var arr=Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){return b.items.length-a.items.length;});
+    var grid=$("compareGrid");
+    if(!arr.length){
+      grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="ico">📊</div><h3>暂无可分析的记录</h3><div>录入记录后，这里会按商品汇总历史价格</div></div>';
+      return;
+    }
+    grid.innerHTML=arr.map(function(g,i){
+      var items=g.items.slice().sort(function(a,b){return a.date.localeCompare(b.date);});
+      var prices=items.map(function(x){return x.price;});
+      var min=Math.min.apply(null,prices), max=Math.max.apply(null,prices);
+      var avg=prices.reduce(function(a,b){return a+b;},0)/prices.length;
+      var last=items[items.length-1];
+      var detail=items.map(function(x){
+        var cls=x.price>avg+0.005?"price-up":(x.price<avg-0.005?"price-down":"price-flat");
+        var flag=x.price>avg+0.005?"高于均价":(x.price<avg-0.005?"低于均价":"接近均价");
+        return '<div class="cmp-row"><span>'+esc(x.date)+(x.note?' · '+esc(x.note):'')+'</span><span class="'+cls+'">'+money(x.price)+' <small style="color:var(--muted);font-weight:400">'+flag+'</small></span></div>';
+      }).join("");
+      return '<div class="cmp" data-i="'+i+'">'+
+        '<div class="cmp-head"><span class="chevron">▶</span><span class="cmp-name">'+esc(g.name)+'</span><span class="cmp-count">'+items.length+' 次购买</span></div>'+
+        '<div class="cmp-stats">'+
+          '<div class="cmp-stat"><div class="k">最低价</div><div class="v price-down">'+money(min)+'</div></div>'+
+          '<div class="cmp-stat"><div class="k">最高价</div><div class="v price-up">'+money(max)+'</div></div>'+
+          '<div class="cmp-stat"><div class="k">均价</div><div class="v">'+money(avg)+'</div></div>'+
+          '<div class="cmp-stat"><div class="k">最近价</div><div class="v">'+money(last.price)+'</div></div>'+
+        '</div>'+
+        '<div class="cmp-detail">'+detail+'</div>'+
+      '</div>';
+    }).join("");
+    grid.querySelectorAll(".cmp-head").forEach(function(h){
+      h.onclick=function(){ h.parentNode.classList.toggle("open"); };
+    });
+  }
+
+  /* ---------- Stats ---------- */
+  function renderStats(){
+    var total=0, month=0, max=0, cats={};
+    var ym=todayStr().slice(0,7);
+    records.forEach(function(r){
+      var sub=r.price*(r.qty||1); total+=sub;
+      if((r.date||"").slice(0,7)===ym) month+=sub;
+      if(r.price>max) max=r.price;
+      if(r.product) cats[r.product]=1;
+    });
+    // 统计卡片在手机上是四格并排，金额过万走"万/亿"缩写，避免被卡片裁掉
+    function compact(n){
+      if(n>=1e8) return "¥"+(n/1e8).toFixed(2).replace(/\.?0+$/,"")+"亿";
+      if(n>=1e4) return "¥"+(n/1e4).toFixed(n>=1e5?1:2).replace(/\.?0+$/,"")+"万";
+      return money(n);
+    }
+    $("statTotal").textContent=compact(total);  $("statTotal").title=money(total);
+    $("statCount").textContent=records.length;
+    $("statProducts").textContent=Object.keys(cats).length||"—";
+    $("statMonth").textContent=compact(month);  $("statMonth").title=money(month);
+    $("statMonthLabel").textContent=(ym.slice(5)|0)+"月累计";
+    $("statMax").textContent=compact(max);      $("statMax").title=money(max);
+    // 四格并排时按实际宽度微调字号，保证金额完整显示不被裁切
+    ["statTotal","statMonth","statMax"].forEach(function(id){
+      var el=$(id); el.style.fontSize="";
+      var size=parseFloat(getComputedStyle(el).fontSize)||16, n=0;
+      while(el.scrollWidth>el.clientWidth+1 && size>9 && n++<24){ size-=0.5; el.style.fontSize=size+"px"; }
+    });
+  }
+
+  function render(){ renderStats(); renderTable(); renderCompare(); }
+
+  /* ---------- Import / Export ---------- */
+  function download(name,content,type){
+    var blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});
+    var url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download=name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }
+  $("btnExportJSON").onclick=function(){
+    if(!records.length){ toast("暂无数据可备份","err"); return; }
+    download("购物记账备份_"+todayStr()+".json", JSON.stringify(records,null,2),"application/json;charset=utf-8");
+    toast("备份文件已下载","ok");
+  };
+  $("btnExportCSV").onclick=function(){
+    if(!records.length){ toast("暂无数据可导出","err"); return; }
+    var head=["日期","商品名称","单价","数量","小计","店铺","订单号","备注"];
+    function q(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+    var rows=[head.map(q).join(",")];
+    records.slice().sort(function(a,b){return b.date.localeCompare(a.date);}).forEach(function(r){
+      rows.push([r.date,r.product,r.price,r.qty,(r.price*r.qty).toFixed(2),r.shop,r.order,r.note].map(q).join(","));
+    });
+    download("购物记账_"+todayStr()+".csv","\ufeff"+rows.join("\r\n"),"text/csv;charset=utf-8");
+    toast("CSV 已下载，可用 Excel/WPS 打开","ok");
+  };
+  $("btnImportJSON").onclick=function(){ $("fileInput").click(); };
+  $("fileInput").onchange=function(e){
+    var file=e.target.files[0]; if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(reader.result);
+        if(!Array.isArray(data)) throw new Error("格式不正确");
+        ask("导入备份","读到 "+data.length+" 条记录。确认将以「订单号+日期+商品」去重后合并到现有数据，不覆盖原有记录。",function(){
+          var seen={};
+          records.forEach(function(r){ seen[(r.order||"")+"|"+r.date+"|"+r.product]=1; });
+          var added=0;
+          data.forEach(function(r){
+            if(!r||!r.product) return;
+            var k=(r.order||"")+"|"+r.date+"|"+r.product;
+            if(!seen[k]){ r.id=r.id||uid(); records.push(r); seen[k]=1; added++; }
+          });
+          save(); render(); toast("导入完成，新增 "+added+" 条","ok");
+        });
+      }catch(err){ toast("导入失败：文件不是有效的备份 JSON","err"); }
+      e.target.value="";
+    };
+    reader.readAsText(file,"utf-8");
+  };
+  $("btnClear").onclick=function(){
+    if(!records.length){ toast("本来就是空的","err"); return; }
+    ask("清空全部数据","确认删除全部 "+records.length+" 条记录？建议先点「备份数据」保存一份。此操作不可撤销。",function(){
+      records=[]; save(); render(); toast("已清空","ok");
+    });
+  };
+
+  /* ---------- iOS 快捷指令：URL 参数自动录入 ---------- */
+  function showCaptureBanner(html,isErr){
+    var b=$("captureBanner");
+    b.innerHTML=html;
+    b.className="capture-banner"+(isErr?" err":"");
+    b.style.display="block";
+    b.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function handleCaptureParam(){
+    var params=new URLSearchParams(location.search);
+    var raw=params.get("capture");
+    if(!raw) return;
+    // 清理地址栏参数，但保留分享码，避免刷新重复录入且不影响再次访问
+    try{
+      history.replaceState(null,"",location.pathname + (shareCode?("?sharecode="+encodeURIComponent(shareCode)):""));
+    }catch(e){}
+    var parsed=parseText(raw);
+    if(!parsed.price || !parsed.product){
+      showCaptureBanner("⚠️ 未能从截图文字中识别出商品和价格。原始文字：<br><code style='font-size:11px'>"+esc(raw.slice(0,200))+"</code><br>请手动在下方录入。",true);
+      return;
+    }
+    // 去重后入库
+    var r={id:uid(),date:parsed.date,product:parsed.product,price:parsed.price,qty:parsed.qty||1,
+      shop:parsed.shop||"",order:parsed.order||"",note:parsed.note||"快捷指令录入",createdAt:Date.now()};
+    var exists=records.some(function(x){
+      if(r.order) return x.order===r.order;
+      return x.date===r.date && x.product===r.product && Math.abs(x.price-r.price)<0.01;
+    });
+    if(exists){
+      showCaptureBanner("✓ 这笔订单已在记录中，未重复录入：<b>"+esc(r.product)+" "+money(r.price)+"</b>");
+      render();
+      return;
+    }
+    records.push(r); save(); render();
+    showCaptureBanner("✓ 已自动记录：<b>"+esc(r.product)+"</b>　"+money(r.price)+"　"+esc(r.date)+"<br><span style='font-size:11px;opacity:.8'>识别自快捷指令截图文字，如有出入可在下方编辑</span>");
+  }
+
+  /* ---------- 一键录入：读剪贴板 → 解析 → 去重 → 入库 ---------- */
+  function commitClipboard(text){
+    text=(text||"").trim();
+    if(!text){
+      // 读到空：展开手动粘贴框并聚焦，这是 iOS 上最可靠的兜底
+      var pb=$("pasteBox");
+      if(pb && pb.style.display==="none") $("btnTogglePaste").click();
+      if($("pasteText")) $("pasteText").focus();
+      toast("剪贴板读不到文字：请在下方文本框长按→粘贴，再点「解析并填入」","err");
+      return;
+    }
+    var parsed=parseText(text);
+    if(!parsed.price || !parsed.product){
+      showCaptureBanner("⚠️ 未能识别出商品和价格。剪贴板内容：<br><code style='font-size:11px'>"+esc(text.slice(0,200))+"</code><br>请点「⌨ 手动粘贴」自行核对录入。",true);
+      return;
+    }
+    var r={id:uid(),date:parsed.date,product:parsed.product,price:parsed.price,qty:parseInt(parsed.qty)||1,
+      shop:parsed.shop||"",order:parsed.order||"",note:"一键录入",createdAt:Date.now()};
+    var exists=records.some(function(x){
+      if(r.order && x.order) return x.order===r.order;
+      return x.date===r.date && x.product===r.product && Math.abs(x.price-r.price)<0.01;
+    });
+    if(exists){
+      showCaptureBanner("✓ 这笔订单已在记录中，未重复录入：<b>"+esc(r.product)+" "+money(r.price)+"</b>");
+      render(); return;
+    }
+    records.push(r); save(); render();
+    showCaptureBanner("✓ 已一键录入：<b>"+esc(r.product)+"</b>　单价 "+money(r.price)+" ×"+r.qty+"　小计 "+money(r.price*r.qty)+"<br><span style='font-size:11px;opacity:.8'>已按实付摊薄单价；如有出入可在记录列表点编辑修改</span>");
+  }
+  // iOS 上 OCR 输出常为富文本，readText() 会读到空串；改用 read() 取 ClipboardItem 再转纯文本
+  function readClipboard(cb,eb){
+    var nc=navigator.clipboard;
+    if(!nc){ eb && eb(); return; }
+    function htmlToText(html){
+      var s=String(html||"")
+        .replace(/<br\s*\/?>/gi,"\n")
+        .replace(/<\/(div|p|li|tr|h[1-6])>/gi,"\n")
+        .replace(/<[^>]+>/g,"")
+        .replace(/&nbsp;|\u00a0/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+      return s;
+    }
+    function fromItems(items){
+      for(var i=0;i<items.length;i++){
+        var types=items[i].types||[];
+        if(types.indexOf("text/plain")>=0){
+          return items[i].getType("text/plain").then(function(b){return b.text();});
+        }
+      }
+      for(var j=0;j<items.length;j++){
+        var ts=items[j].types||[];
+        if(ts.indexOf("text/html")>=0){
+          return items[j].getType("text/html").then(function(b){return b.text().then(htmlToText);});
+        }
+      }
+      return Promise.resolve("");
+    }
+    if(typeof nc.read==="function"){
+      nc.read().then(fromItems).then(function(txt){
+        if(txt && txt.trim()){ cb(txt); }
+        else if(typeof nc.readText==="function"){
+          nc.readText().then(cb,function(){ eb && eb(); });
+        } else cb(txt||"");
+      }).catch(function(){
+        if(typeof nc.readText==="function") nc.readText().then(cb,function(){ eb && eb(); });
+        else eb && eb();
+      });
+    } else if(typeof nc.readText==="function"){
+      nc.readText().then(cb,function(){ eb && eb(); });
+    } else eb && eb();
+  }
+  $("btnOneClick").onclick=function(){
+    readClipboard(commitClipboard,function(){
+      var pb=$("pasteBox");
+      if(pb && pb.style.display==="none") $("btnTogglePaste").click();
+      if($("pasteText")) $("pasteText").focus();
+      toast("无法自动读取剪贴板：请在下方文本框长按→粘贴，再点「解析并填入」","err");
+    });
+  };
+
+  $("btnHideGuide").onclick=function(){
+    $("iosGuide").style.display="none";
+    try{ localStorage.setItem("pdd_guide_hidden","1"); }catch(e){}
+  };
+  function staticUrl(){ return buildBaseUrl().replace(/&$/,""); }
+  $("btnCopyUrl").onclick=function(){
+    var text=staticUrl();
+    var done=function(){toast("本页网址已复制，粘贴到快捷指令「打开 URL」即可","ok");};
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text,done);});
+    } else fallbackCopy(text,done);
+  };
+  function fallbackCopy(text,cb){
+    var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy"); cb();}catch(e){toast("复制失败，请手动复制","err");}
+    document.body.removeChild(ta);
+  }
+  function copyText(text,msg){
+    text=(text||"").trim();
+    if(!text){ toast("没有可复制的内容","err"); return; }
+    var done=function(){ toast(msg||"已复制","ok"); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){ fallbackCopy(text,done); });
+    } else fallbackCopy(text,done);
+  }
+  $("btnCopyOrder").onclick=function(){ copyText($("fOrder").value,"订单号已复制"); };
+
+  // 点订单号：复制订单号 + 唤起拼多多「个人中心（我的订单）」。
+  // 说明：拼多多未开放按订单号检索订单的深链，故只能带到订单页，粘到搜索框。
+  function openPdd(order){
+    var mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    copyText(order, mobile ? "订单号已复制，正在打开拼多多…" : "订单号已复制");
+    if(!mobile){
+      toast("电脑上无法唤起 App；手机上点击可直接跳到拼多多");
+      return;
+    }
+    var left=false;
+    var onVis=function(){ if(document.hidden) left=true; };
+    document.addEventListener("visibilitychange", onVis);
+    setTimeout(function(){
+      document.removeEventListener("visibilitychange", onVis);
+      if(!left && !document.hidden){
+        toast("未检测到拼多多 App，订单号已复制","err");
+      }
+    }, 1600);
+    // 只做最基础的 App 唤起：拼多多未公开「我的订单」深链，
+    // user_center 等带路径的 scheme 在新版会落到 H5 错误页（页面加载不成功）。
+    try{ window.location.href="pinduoduo://"; }catch(e){}
+  }
+
+  /* ---------- Boot ---------- */
+  $("fDate").value=todayStr();
+  try{
+    if(localStorage.getItem("pdd_guide_hidden")==="1") $("iosGuide").style.display="none";
+    $("captureUrlBox").textContent=staticUrl();
+  }catch(e){}
+  render();
+  handleCaptureParam();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <EditText android:id="@+id/etDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="日期 2026-01-01" android:inputType="date" />
+        <EditText android:id="@+id/etProduct" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="商品名称（必填）" android:inputType="text" />
+        <EditText android:id="@+id/etPrice" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="单价（必填）" android:inputType="numberDecimal" />
+        <EditText android:id="@+id/etQty" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="数量" android:inputType="number" android:text="1" />
+        <EditText android:id="@+id/etShop" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="店铺（选填）" android:inputType="text" />
+        <EditText android:id="@+id/etCategory" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="分类（选填）" android:inputType="text" />
+
+    </LinearLayout>
+</ScrollView>

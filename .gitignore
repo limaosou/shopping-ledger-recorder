@@ -1,0 +1,19 @@
+# WorkBuddy 内部 / 本地辅助文件（不发布）
+.workbuddy/
+.wbapp_*.genie
+
+# 重复产物：根目录 index.html 已包含部署版
+deploy-site/
+购物记账-手机版.html
+拼多多购物记账比价系统.html
+iPhone配置说明.md
+购物记账自动录入.apk
+
+# 安卓构建产物与本机配置
+PddRecorder/.gradle/
+PddRecorder/build/
+PddRecorder/app/build/
+PddRecorder/.idea/
+PddRecorder/local.properties
+PddRecorder/.cxx/
+*.iml
