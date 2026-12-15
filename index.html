@@ -244,7 +244,9 @@
     .filters{grid-template-columns:1fr 1fr}
     .compare-grid{grid-template-columns:1fr}
     .rec-grid{grid-template-columns:1fr}
-    .top-actions{width:100%;margin-left:0}
+    .topbar-in{flex-wrap:wrap;gap:10px}
+    .top-actions{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .top-actions .btn{justify-content:center}
   }
   @media(max-width:560px){
     .stats{grid-template-columns:repeat(4,1fr);gap:6px}
@@ -483,7 +485,7 @@
   "use strict";
 
   // 当前页面版本：每次发布改这里。打开页面/回到前台时会拉取线上 HTML 比对，版本不同即弹窗提示更新
-  var APP_VERSION = "2026-12-15.3";
+  var APP_VERSION = "2026-12-15.4";
 
   // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
   var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
