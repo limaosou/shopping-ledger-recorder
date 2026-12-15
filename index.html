@@ -225,6 +225,9 @@
   .modal h3{font-size:17px;margin-bottom:8px}
   .modal p{font-size:13px;color:var(--muted);margin-bottom:20px}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+  /* 版本更新弹窗：主按钮加大，手机上拇指好点 */
+  #updateModal .modal-actions .btn{padding:10px 16px;min-height:42px;font-size:14px}
+  #updateModal #updateNow{flex:1;justify-content:center}
 
   details.help{margin-top:14px;font-size:12px;color:var(--muted)}
   details.help summary{cursor:pointer;font-weight:650;color:var(--primary);outline:none}
@@ -463,9 +466,24 @@
   </div>
 </div>
 
+<!-- 版本更新提示：打开页面时发现线上有新版即弹出 -->
+<div class="mask" id="updateMask">
+  <div class="modal" id="updateModal">
+    <h3>🎉 发现新版本</h3>
+    <p>线上已发布更新版本 <b id="updateVer"></b>。点击「立即更新」自动刷新到最新版，本机已录入的记录不会丢失。</p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="updateLater" type="button">稍后再说</button>
+      <button class="btn primary" id="updateNow" type="button">立即更新</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
+
+  // 当前页面版本：每次发布改这里。打开页面/回到前台时会拉取线上 HTML 比对，版本不同即弹窗提示更新
+  var APP_VERSION = "2026-12-15.1";
 
   // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
   var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
@@ -1152,6 +1170,45 @@
     try{ window.location.href="pinduoduo://"; }catch(e){}
   }
 
+  /* ---------- 更新检测：打开页面 / 回到前台时拉取线上 HTML 比对版本，有新版就弹窗 ---------- */
+  var updateFound=false, updateChecking=false, updateLastCheck=0;
+  function showUpdateModal(ver){
+    if(updateFound) return;
+    updateFound=true;
+    $("updateVer").textContent="v"+(ver||"");
+    $("updateMask").classList.add("show");
+  }
+  function reloadToLatest(){
+    var btn=$("updateNow");
+    btn.disabled=true; btn.textContent="正在更新…";
+    // 带时间戳参数绕过 GitHub Pages 的 HTTP 缓存，确保拉到新版页面；加载后 Boot 会把 _u 从地址栏清掉
+    try{
+      location.replace(location.origin+location.pathname+"?sharecode="+encodeURIComponent(shareCode)+"&_u="+Date.now());
+    }catch(e){}
+    setTimeout(function(){ btn.disabled=false; btn.textContent="立即更新"; toast("更新失败：请检查网络后重试","err"); }, 6000);
+  }
+  $("updateLater").onclick=function(){ $("updateMask").classList.remove("show"); };
+  $("updateNow").onclick=reloadToLatest;
+  $("updateMask").onclick=function(e){ if(e.target===$("updateMask")) $("updateMask").classList.remove("show"); };
+  function checkUpdate(force){
+    if(updateFound || updateChecking) return;
+    if(!/^https?:$/.test(location.protocol)) return;        // 本地 file:// 打开不检测
+    var now=Date.now();
+    if(!force && now-updateLastCheck<60000) return;         // 非强制时 1 分钟内不重复请求
+    updateLastCheck=now; updateChecking=true;
+    fetch(location.origin+location.pathname+"?_upd="+now,{cache:"no-store"})
+      .then(function(res){ return res.ok?res.text():""; })
+      .then(function(html){
+        var m=html.match(/var\s+APP_VERSION\s*=\s*["']([^"']+)["']/);
+        if(m && m[1] && m[1]!==APP_VERSION) showUpdateModal(m[1]);
+      })
+      .catch(function(){})
+      .then(function(){ updateChecking=false; });
+  }
+  // 主屏幕 PWA 常驻后台：切回前台 / 从往返缓存恢复时再查一次（60 秒节流）
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) checkUpdate(false); });
+  window.addEventListener("pageshow", function(e){ if(e.persisted) checkUpdate(false); });
+
   /* ---------- 清空本机数据（分享/交接前用）：访问地址加 &wipe=1 ---------- */
   (function handleWipeParam(){
     var params=new URLSearchParams(location.search);
@@ -1170,6 +1227,15 @@
   })();
 
   /* ---------- Boot ---------- */
+  // 「立即更新」会带 _u=时间戳 绕过缓存；加载完成后把它从地址栏清掉（保留 sharecode/capture/wipe 等参数）
+  (function stripUpdateParam(){
+    var p=new URLSearchParams(location.search);
+    if(!p.has("_u")) return;
+    p.delete("_u");
+    var qs=p.toString();
+    try{ history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")); }catch(e){}
+  })();
+  var bootHadCapture=/[?&]capture=/.test(location.search);   // handleCaptureParam 会清掉参数，先记下
   $("fDate").value=todayStr();
   try{
     localStorage.removeItem("pdd_guide_hidden");
@@ -1178,6 +1244,8 @@
   }catch(e){}
   render();
   handleCaptureParam();
+  // 打开 app / 从主屏幕启动时检查更新；刚自动录入完的 3 秒内不弹，避免打断提示
+  setTimeout(function(){ checkUpdate(true); }, bootHadCapture?3000:1200);
 })();
 </script>
 </body>
