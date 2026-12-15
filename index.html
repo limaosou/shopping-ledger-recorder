@@ -75,6 +75,9 @@
   .capture-banner b{font-weight:700}
   .ios-guide{margin-bottom:20px}
   .ios-guide .card-body{padding:16px 20px}
+  .ios-guide .card-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .ios-guide.collapsed .card-head{border-bottom:none}
+  .ios-guide.collapsed .card-body{display:none}
   .guide-step{font-size:13px;line-height:1.8;margin-bottom:14px;color:#334155}
   .guide-step b{color:var(--text);font-weight:700}
   .guide-step ol{margin:8px 0 8px 20px}
@@ -275,11 +278,11 @@
   <div id="captureBanner" class="capture-banner" style="display:none"></div>
 
   <!-- iPhone 使用指引 -->
-  <section class="card ios-guide" id="iosGuide">
+  <section class="card ios-guide collapsed" id="iosGuide">
     <div class="card-head">
       <h2>📱 iPhone 使用指引</h2>
       <div class="spacer"></div>
-      <button class="btn sm ghost" id="btnHideGuide">收起</button>
+      <button class="btn sm ghost" id="btnHideGuide" type="button">展开查看 ▾</button>
     </div>
     <div class="card-body">
       <div class="guide-step"><b>1. 加到主屏幕当 App</b><br>用 Safari 打开本页 → 点底部「分享」→「添加到主屏幕」，之后从桌面图标打开，全屏无地址栏。</div>
@@ -1091,10 +1094,15 @@
     });
   };
 
-  $("btnHideGuide").onclick=function(){
-    $("iosGuide").style.display="none";
-    try{ localStorage.setItem("pdd_guide_hidden","1"); }catch(e){}
-  };
+  // 使用指引默认收起，点标题或按钮展开/收起
+  var guideOpen=false;
+  function setGuideOpen(open){
+    guideOpen=!!open;
+    $("iosGuide").classList.toggle("collapsed",!guideOpen);
+    $("btnHideGuide").textContent=guideOpen?"收起 ▴":"展开查看 ▾";
+  }
+  $("btnHideGuide").onclick=function(e){ e.stopPropagation(); setGuideOpen(!guideOpen); };
+  $("iosGuide").querySelector(".card-head").onclick=function(){ setGuideOpen(!guideOpen); };
   function staticUrl(){ return buildBaseUrl().replace(/&$/,""); }
   $("btnCopyUrl").onclick=function(){
     var text=staticUrl();
@@ -1161,7 +1169,8 @@
   /* ---------- Boot ---------- */
   $("fDate").value=todayStr();
   try{
-    if(localStorage.getItem("pdd_guide_hidden")==="1") $("iosGuide").style.display="none";
+    localStorage.removeItem("pdd_guide_hidden");
+    setGuideOpen(false);
     $("captureUrlBox").textContent=staticUrl();
   }catch(e){}
   render();
