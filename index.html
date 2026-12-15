@@ -242,6 +242,8 @@
   code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:11px;color:#334155}
 
   @media(max-width:900px){
+    /* iPhone 聚焦字号小于 16px 的输入框会自动放大整页：窄屏下所有输入控件统一 16px，避免撑破屏幕 */
+    input,select,textarea{font-size:16px !important}
     .stats{grid-template-columns:repeat(4,1fr);gap:8px}
     .stat{padding:11px 9px;border-radius:11px}
     .stat .label{font-size:10px;gap:3px;white-space:nowrap}
@@ -510,7 +512,7 @@
   "use strict";
 
   // 当前页面版本：每次发布改这里。打开页面/回到前台时会拉取线上 HTML 比对，版本不同即弹窗提示更新
-  var APP_VERSION = "2026-12-15.6";
+  var APP_VERSION = "2026-12-15.7";
 
   // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
   var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
