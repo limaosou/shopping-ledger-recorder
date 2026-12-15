@@ -6,6 +6,15 @@
 
 **https://limaosou.github.io/shopping-ledger-recorder/?sharecode=PWJH6V4SXH**
 
+## 安卓 App 下载（原生自动录入版）
+
+**下载地址：https://limaosou.github.io/shopping-ledger-recorder/apk/pdd-recorder-android.apk**（约 5.4 MB，Android 7.0+）
+
+- 安装后打开「购物记账自动录入」→ 点「开启自动录入（无障碍）」→ 在系统设置里为「拼多多下单自动录入」打开无障碍开关。
+- 拼多多下单支付成功后，自动读取订单信息（日期、商品、价格）存入本机数据库，不上传。
+- 支持手动添加、搜索、导出 CSV、清空；数据只存本机。
+- 适配说明：这是原生 Android 版，功能独立于上方网页版（不含网页版后来的分页、统计四格等更新）；iPhone 请使用网页版 + 快捷指令。
+
 ## 功能
 
 - 一键录入：iOS 快捷指令「截屏 → 提取文本 → 拷贝到剪贴板 → 打开本页」，页面自动解析并填入表单
@@ -21,7 +30,7 @@
 - `index.html` 网页本体（可直接静态托管）
 - `manifest.webmanifest`、`icon-192.png`、`icon-512.png` PWA 配置与图标
 - `PddRecorder/` 安卓自动录入 App 源码（无障碍服务读取订单页并录入）
-- `apk/pdd-recorder-android.apk` 安卓安装包（iPhone 不适用，iPhone 用上面的在线网页 + 快捷指令）
+- `apk/pdd-recorder-android.apk` 安卓安装包，下载地址见上方「安卓 App 下载」
 
 ## 部署
 
