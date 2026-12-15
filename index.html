@@ -267,7 +267,7 @@
   <div class="topbar-in">
     <div class="brand">
       <div class="logo">🛍</div>
-      <div>购物记账 · 比价存档<small>本地运行 · 数据只存在你的电脑</small></div>
+      <div>购物记账 · 比价存档<small>本地运行 · 数据只存在你的电脑 <span id="appVerBadge" style="white-space:nowrap"></span></small></div>
     </div>
     <div class="top-actions">
       <button class="btn ghost" id="btnExportJSON">⬇ 备份数据</button>
@@ -483,7 +483,7 @@
   "use strict";
 
   // 当前页面版本：每次发布改这里。打开页面/回到前台时会拉取线上 HTML 比对，版本不同即弹窗提示更新
-  var APP_VERSION = "2026-12-15.2";
+  var APP_VERSION = "2026-12-15.3";
 
   // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
   var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
@@ -1211,6 +1211,7 @@
   }
   // 主屏幕 PWA 常驻后台：切回前台 / 从往返缓存恢复时再查一次（60 秒节流）
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) checkUpdate(false); });
+  window.addEventListener("focus", function(){ checkUpdate(false); });
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkUpdate(false); });
 
   /* ---------- 清空本机数据（分享/交接前用）：访问地址加 &wipe=1 ---------- */
@@ -1241,6 +1242,7 @@
   })();
   var bootHadCapture=/[?&]capture=/.test(location.search);   // handleCaptureParam 会清掉参数，先记下
   $("fDate").value=todayStr();
+  try{ $("appVerBadge").textContent="· v"+APP_VERSION; }catch(e){}
   try{
     localStorage.removeItem("pdd_guide_hidden");
     setGuideOpen(false);
