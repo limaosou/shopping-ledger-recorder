@@ -225,6 +225,13 @@
   .modal h3{font-size:17px;margin-bottom:8px}
   .modal p{font-size:13px;color:var(--muted);margin-bottom:20px}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+  /* 名称校准：候选标题按钮列表 + 原始文字 */
+  .name-cands{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;max-height:230px;overflow:auto}
+  .name-cand{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font-size:13px;line-height:1.45;color:inherit;cursor:pointer;word-break:break-all}
+  .name-cand.sel{border-color:var(--primary);background:#eff6ff;font-weight:650}
+  .name-raw{margin:0 0 14px;font-size:11px;color:var(--muted)}
+  .name-raw summary{cursor:pointer;font-weight:600;color:var(--primary)}
+  .name-raw pre{margin:8px 0 0;max-height:110px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#f8fafc;padding:8px;border-radius:8px;font-family:inherit;line-height:1.5;color:#334155}
   /* 版本更新弹窗：主按钮加大，手机上拇指好点 */
   #updateModal .modal-actions .btn{padding:10px 16px;min-height:42px;font-size:14px}
   #updateModal #updateNow{flex:1;justify-content:center}
@@ -480,12 +487,30 @@
   </div>
 </div>
 
+<!-- 名称校准：从原始截图文字里点选正确商品名，记住此订单 -->
+<div class="mask" id="nameMask">
+  <div class="modal" id="nameModal">
+    <h3>✏️ 校准商品名称</h3>
+    <p id="nameNowLine"></p>
+    <div class="name-cands" id="nameCands"></div>
+    <div class="field" style="margin-bottom:12px">
+      <label for="nameCustom">或手动输入正确名称</label>
+      <input type="text" id="nameCustom" maxlength="80" placeholder="输入正确商品名">
+    </div>
+    <details class="name-raw" id="nameRawBox"><summary>查看提取的原始文字</summary><pre id="nameRawText"></pre></details>
+    <div class="modal-actions">
+      <button class="btn ghost" id="nameCancel" type="button">取消</button>
+      <button class="btn primary" id="nameSave" type="button">采用并记住</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
 
   // 当前页面版本：每次发布改这里。打开页面/回到前台时会拉取线上 HTML 比对，版本不同即弹窗提示更新
-  var APP_VERSION = "2026-12-15.5";
+  var APP_VERSION = "2026-12-15.6";
 
   // 分享码：站点访问凭证。优先取当前网址中的值；从主屏幕图标打开时网址不带码，用内置默认值兜底
   var DEFAULT_SHARE_CODE = "PWJH6V4SXH";
@@ -504,6 +529,10 @@
   var confirmCb = null;
   var PAGE_SIZE = 10;      // 记录列表每页条数
   var recPage = 1;         // 当前页码（1 起）
+  var pendingRaw = "";     // 最近一次解析的原始文字，保存记录时一并存下用于校准
+  var fixId = null;        // 正在校准名称的记录 id
+  var NAME_FIX_KEY = "pdd_name_fix_v1";   // 订单号 → 人工确认过的商品名
+  var RAW_MAX = 4000;      // 每条记录最多保留的原始文字长度
 
   var $ = function(id){ return document.getElementById(id); };
   function pad(n){ return String(n).padStart(2,"0"); }
@@ -521,6 +550,15 @@
     catch(e){ toast("保存失败：浏览器存储不可用或已满","err"); }
   }
   function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  function saveNameFix(order,name){
+    if(!order || !name) return;
+    try{
+      var fx={};
+      try{ fx=JSON.parse(localStorage.getItem(NAME_FIX_KEY)||"{}")||{}; }catch(e){}
+      fx[order]=name;
+      localStorage.setItem(NAME_FIX_KEY, JSON.stringify(fx));
+    }catch(e){}
+  }
 
   /* ---------- Toast / Modal ---------- */
   function toast(msg,type){
@@ -539,7 +577,7 @@
   /* ---------- Parse pasted order text ---------- */
   function parseText(text){
     var t = text || "";
-    var res = { date:"", product:"", price:"", qty:"", shop:"", order:"", note:"" };
+    var res = { date:"", product:"", price:"", qty:"", shop:"", order:"", note:"", cands:[] };
     var lines = t.split(/[\n\r]+/).map(function(s){return s.trim();}).filter(Boolean);
 
     // 日期：优先"下单时间/付款时间/订单时间"，避免误抓物流更新时间
@@ -690,6 +728,56 @@
           }
         }
       }
+      // 5) 候选标题池 + 打分：不赌单条正则。按「紧邻价格行上方、含店铺品牌词、正常中文长度」加分，促销/规格词减分
+      var candList=(function(){
+        var pool={}, ord=[];
+        function add(name, li){
+          var c=cleanTok(String(name||"").replace(/^[【\[（(]+|[】\]）)]+$/g,""));
+          if(!c || c.length<4 || cnCount(c)<4) return;
+          if(junk.test(c) || /[¥￥]/.test(c) || /^https?:/.test(c) || lineIsSpec(c)) return;
+          c=c.slice(0,80);
+          if(!pool[c]){ pool[c]={name:c,line:li,score:0}; ord.push(pool[c]); }
+        }
+        lines.forEach(function(line, li){
+          if(lineIsSpec(line)) return;                       // 整行是规格行（如【…】26cm【…】2把装）不取任何片段
+          if(/[¥￥]/.test(line)) return;                     // 价格行不取
+          if(/订单(?:号|编号)|下单时间|付款时间|实付|合计|物流|快递|集散|中转|收货|地址|电话/.test(line)) return;
+          if(!junk.test(line) && !/[【】\[\]]/.test(line) && cnCount(line)>=4 && line.length<=60) add(line, li);
+          var inner=line.match(/^[【\[]([^】\]]{4,60})[】\]]/);
+          if(inner && !/\//.test(inner[1])) add(inner[1], li);
+          line.split(/[\s,，、\/【】\[\]|]+/).forEach(function(tok){ add(tok, li); });
+        });
+        var priceIdx=-1, paidIdx=-1;
+        for(var a=0;a<lines.length;a++){
+          if(priceIdx<0 && /[¥￥]\s*\d/.test(lines[a])) priceIdx=a;
+          if(paidIdx<0 && /实付|付款金额|支付金额|订单(?:号|编号)/.test(lines[a])) paidIdx=a;
+        }
+        var brand=(res.shop||"").replace(/(?:官方)?(?:旗舰店|专营店|专卖店|官方店|企业店|工厂店)$/,"");
+        if(brand.length<2) brand="";
+        ord.forEach(function(c){
+          var sc=cnCount(c.name)*0.5 + Math.min(c.name.length,30)*0.2;
+          if(priceIdx>=0){
+            var d=priceIdx-c.line;
+            if(d>=1 && d<=3) sc+=6-(d-1)*1.5;                // 紧挨价格行上方的标题最可信
+            else if(d>3 && d<=6) sc+=2;
+            else if(d<0) sc-=3;                              // 价格行下方多是优惠/物流/操作区
+          }
+          if(paidIdx>=0 && c.line<paidIdx && paidIdx-c.line<=8) sc+=1.5;
+          if(brand && c.name.indexOf(brand)>=0) sc+=4;       // 含店铺品牌词（如店铺「维达官方旗舰店」→ 标题含「维达」）
+          if(/抵[一二三四五六七八九十0-9]+|卷共|共\s*\d|买\d+送|第[二三四五]件|包邮|退货|价保|优惠|补贴|券/.test(c.name)) sc-=8;
+          if(/^(?:店铺|品牌|商品|订单)/.test(c.name)) sc-=6;
+          c.score=Math.round(sc*10)/10;
+        });
+        ord.sort(function(a,b){ return b.score-a.score || cnCount(b.name)-cnCount(a.name); });
+        return ord;
+      })();
+      res.cands=candList.slice(0,6).map(function(c){ return c.name; });
+      // 置信度校准：主结果为空、或主结果不在候选池里（选到了规格/促销行）时，采用得分最高的候选
+      if(candList.length){
+        var curName=res.product?cleanTok(res.product):"", curScore=0;
+        for(var ck=0; ck<candList.length; ck++){ if(candList[ck].name===curName){ curScore=candList[ck].score; break; } }
+        if(!curName || (!curScore && candList[0].score>=6)) res.product=candList[0].name;
+      }
     }
 
     // 订单号
@@ -706,6 +794,13 @@
         if(sm) res.shop = sm[1];
       }
     }
+    // 人工校准记忆：同一订单号优先采用上次确认过的名称
+    try{
+      if(res.order){
+        var fx=JSON.parse(localStorage.getItem("pdd_name_fix_v1")||"{}");
+        if(fx && fx[res.order]) res.product=fx[res.order];
+      }
+    }catch(e){}
     return res;
   }
 
@@ -721,6 +816,7 @@
   }
   function clearForm(){
     $("entryForm").reset();
+    pendingRaw="";
     $("fDate").value=todayStr(); $("fQty").value="1";
     editingId=null;
     $("btnSubmit").textContent="＋ 保存记录";
@@ -737,6 +833,7 @@
     var text=$("pasteText").value.trim();
     if(!text){ toast("请先粘贴订单文字","err"); return; }
     var r=parseText(text);
+    pendingRaw=text.slice(0, RAW_MAX);
     fillForm(r);
     var box=$("parseResult");
     box.innerHTML = "识别结果：<b>"+esc(r.date||"未识别")+"</b> ｜ <b>"+esc(r.product||"未识别")+"</b> ｜ <b>"+(r.price?money(r.price):"未识别")+"</b> ｜ "+esc(r.qty)+"件"+(r.order?" ｜ 订单号 "+esc(r.order):"");
@@ -760,11 +857,16 @@
       shop:$("fShop").value.trim(),
       order:$("fOrder").value.trim(),
       note:$("fNote").value.trim(),
+      raw:(pendingRaw||"").slice(0, RAW_MAX),
       createdAt:Date.now()
     };
     if(editingId){
       var idx=records.findIndex(function(x){return x.id===editingId;});
-      if(idx>=0) records[idx]=data;
+      if(idx>=0){
+        if(records[idx].product!==product && data.order) saveNameFix(data.order, product);
+        data.createdAt=records[idx].createdAt||data.createdAt;
+        records[idx]=data;
+      }
       toast("记录已更新","ok");
     } else {
       records.push(data);
@@ -829,6 +931,7 @@
       return;
     }
     grid.innerHTML=pageList.map(function(r){
+      var fixBtn = r.raw ? '<button class="btn sm ghost" data-fix="'+r.id+'">✏️ 名称不对？</button>' : '';
       var shopLine = r.shop ? '<div class="rec-line"><span class="lbl">店铺</span><span class="val">'+esc(r.shop)+'</span></div>' : '';
       var orderLine = r.order ? '<div class="rec-line"><span class="lbl">订单号</span><span class="val"><button class="order-link" data-openpdd="'+esc(r.order)+'" title="复制订单号并打开拼多多">'+esc(r.order)+'</button> <button class="btn sm ghost" data-copyorder="'+esc(r.order)+'" style="padding:2px 7px;font-size:11px;margin-left:2px">复制</button></span></div>' : '';
       var noteLine = r.note ? '<div class="rec-line"><span class="lbl">备注</span><span class="val">'+esc(r.note)+'</span></div>' : '';
@@ -841,10 +944,11 @@
           '<div class="rec-stat"><div class="k">小计</div><div class="v">'+money(r.price*r.qty)+'</div></div>'+
         '</div>'+
         (meta ? '<div class="rec-meta">'+meta+'</div>' : '')+
-        '<div class="rec-actions"><button class="btn sm ghost" data-edit="'+r.id+'">编辑</button><button class="btn sm danger" data-del="'+r.id+'">删</button></div>'+
+        '<div class="rec-actions">'+fixBtn+'<button class="btn sm ghost" data-edit="'+r.id+'">编辑</button><button class="btn sm danger" data-del="'+r.id+'">删</button></div>'+
       '</div>';
     }).join("");
 
+    grid.querySelectorAll("[data-fix]").forEach(function(b){ b.onclick=function(){ openNameFix(b.dataset.fix); }; });
     grid.querySelectorAll("[data-edit]").forEach(function(b){ b.onclick=function(){ startEdit(b.dataset.edit); }; });
     grid.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ delRecord(b.dataset.del); }; });
     grid.querySelectorAll("[data-copyorder]").forEach(function(b){ b.onclick=function(){ copyText(b.dataset.copyorder,"订单号已复制"); }; });
@@ -870,6 +974,7 @@
   function startEdit(id){
     var r=records.find(function(x){return x.id===id;});
     if(!r) return;
+    pendingRaw=r.raw||"";
     fillForm(r); editingId=id;
     $("btnSubmit").textContent="✓ 更新记录";
     $("btnReset").style.display="inline-flex";
@@ -884,6 +989,50 @@
       save(); render(); toast("已删除","ok");
     });
   }
+
+  /* ---------- 名称校准：点选候选 / 手动输入，记住此订单 ---------- */
+  function openNameFix(id){
+    var r=records.find(function(x){return x.id===id;});
+    if(!r) return;
+    fixId=id;
+    var raw=r.raw||"";
+    var cands=[];
+    if(raw){ try{ var pr=parseText(raw); cands=(pr.cands||[]).slice(); }catch(e){} }
+    $("nameNowLine").textContent="当前名称："+(r.product||"（空）")+(r.order?("　订单 "+r.order):"");
+    var box=$("nameCands"); box.innerHTML="";
+    $("nameCustom").value=r.product||"";
+    if(cands.length){
+      cands.forEach(function(name){
+        var b=document.createElement("button");
+        b.type="button"; b.className="name-cand"+(name===r.product?" sel":""); b.textContent=name;
+        b.onclick=function(){
+          $("nameCustom").value=name;
+          box.querySelectorAll(".name-cand").forEach(function(x){ x.classList.remove("sel"); });
+          b.classList.add("sel");
+        };
+        box.appendChild(b);
+      });
+    } else {
+      box.innerHTML='<div style="font-size:12px;color:var(--muted)">这条记录没有保存原始文字（旧记录或手动添加），请在下方直接输入正确名称。</div>';
+    }
+    var rawBox=$("nameRawBox");
+    if(raw){ $("nameRawText").textContent=raw; rawBox.style.display="block"; } else { rawBox.style.display="none"; }
+    $("nameMask").classList.add("show");
+    if(!cands.length) setTimeout(function(){ $("nameCustom").focus(); },50);
+  }
+  function closeNameFix(){ $("nameMask").classList.remove("show"); fixId=null; }
+  $("nameCancel").onclick=closeNameFix;
+  $("nameMask").onclick=function(e){ if(e.target===$("nameMask")) closeNameFix(); };
+  $("nameSave").onclick=function(){
+    var r=records.find(function(x){return x.id===fixId;});
+    if(!r){ closeNameFix(); return; }
+    var name=$("nameCustom").value.trim();
+    if(name.length<2){ toast("请选择或输入正确的商品名称","err"); return; }
+    r.product=name;
+    saveNameFix(r.order,name);
+    save(); render(); closeNameFix();
+    toast(r.order?"名称已更新，并记住此订单":"名称已更新","ok");
+  };
 
   /* ---------- Compare ---------- */
   function renderCompare(){
@@ -1035,7 +1184,7 @@
     }
     // 去重后入库
     var r={id:uid(),date:parsed.date,product:parsed.product,price:parsed.price,qty:parsed.qty||1,
-      shop:parsed.shop||"",order:parsed.order||"",note:parsed.note||"快捷指令录入",createdAt:Date.now()};
+      shop:parsed.shop||"",order:parsed.order||"",note:parsed.note||"快捷指令录入",createdAt:Date.now(),raw:raw.slice(0,RAW_MAX)};
     var exists=records.some(function(x){
       if(r.order) return x.order===r.order;
       return x.date===r.date && x.product===r.product && Math.abs(x.price-r.price)<0.01;
@@ -1046,7 +1195,8 @@
       return;
     }
     records.push(r); save(); render();
-    showCaptureBanner("✓ 已自动记录：<b>"+esc(r.product)+"</b>　"+money(r.price)+"　"+esc(r.date)+"<br><span style='font-size:11px;opacity:.8'>识别自快捷指令截图文字，如有出入可在下方编辑</span>");
+    showCaptureBanner("✓ 已自动记录：<b>"+esc(r.product)+"</b>　"+money(r.price)+"　"+esc(r.date)+"<br><span style='font-size:11px;opacity:.8'>识别自快捷指令截图文字，名称不对可点右侧校准</span> <button type=\"button\" class=\"btn sm ghost\" id=\"btnFixLast\" style=\"padding:4px 9px;font-size:11px\">✏️ 名称不对？</button>");
+    var fb0=$("btnFixLast"); if(fb0) fb0.onclick=function(){ openNameFix(r.id); };
   }
 
   /* ---------- 一键录入：读剪贴板 → 解析 → 去重 → 入库 ---------- */
@@ -1066,7 +1216,7 @@
       return;
     }
     var r={id:uid(),date:parsed.date,product:parsed.product,price:parsed.price,qty:parseInt(parsed.qty)||1,
-      shop:parsed.shop||"",order:parsed.order||"",note:"一键录入",createdAt:Date.now()};
+      shop:parsed.shop||"",order:parsed.order||"",note:"一键录入",createdAt:Date.now(),raw:text.slice(0,RAW_MAX)};
     var exists=records.some(function(x){
       if(r.order && x.order) return x.order===r.order;
       return x.date===r.date && x.product===r.product && Math.abs(x.price-r.price)<0.01;
@@ -1076,7 +1226,8 @@
       render(); return;
     }
     records.push(r); save(); render();
-    showCaptureBanner("✓ 已一键录入：<b>"+esc(r.product)+"</b>　单价 "+money(r.price)+" ×"+r.qty+"　小计 "+money(r.price*r.qty)+"<br><span style='font-size:11px;opacity:.8'>已按实付摊薄单价；如有出入可在记录列表点编辑修改</span>");
+    showCaptureBanner("✓ 已一键录入：<b>"+esc(r.product)+"</b>　单价 "+money(r.price)+" ×"+r.qty+"　小计 "+money(r.price*r.qty)+"<br><span style='font-size:11px;opacity:.8'>已按实付摊薄单价；名称不对可点右侧校准</span> <button type=\"button\" class=\"btn sm ghost\" id=\"btnFixLast\" style=\"padding:4px 9px;font-size:11px\">✏️ 名称不对？</button>");
+    var fb1=$("btnFixLast"); if(fb1) fb1.onclick=function(){ openNameFix(r.id); };
   }
   // iOS 上 OCR 输出常为富文本，readText() 会读到空串；改用 read() 取 ClipboardItem 再转纯文本
   function readClipboard(cb,eb){
